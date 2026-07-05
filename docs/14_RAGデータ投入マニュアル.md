@@ -140,12 +140,11 @@ GCP（Cloud SQL）への投入は、セキュリティの観点から **Cloud SQ
    # Productionの場合
    # $env:APP_ENV_FILE = ".env.prod"
 
-   $TERRAFORM_EXE = "C:\apps\terraform_1.15.7\terraform.exe"
-   if (-not (Test-Path -LiteralPath $TERRAFORM_EXE)) {
-     throw "Terraformが見つかりません: $TERRAFORM_EXE"
+   if (-not (Get-Command terraform -ErrorAction SilentlyContinue)) {
+     throw "terraformコマンドが見つかりません。インストールしPATHを通してください。"
    }
 
-   $CONNECTION_NAME_OUTPUT = & $TERRAFORM_EXE "-chdir=terraform" output -raw db_connection_name
+   $CONNECTION_NAME_OUTPUT = terraform "-chdir=terraform" output -raw db_connection_name
    if ($LASTEXITCODE -ne 0) {
      throw "TerraformからCloud SQL接続名を取得できません。"
    }
@@ -244,7 +243,7 @@ SELECT
 インジェスト完了後、検索を高速化するためデータベース側でベクトル検索用インデックス（IVFFlat）を再ビルドします。
 実行先がローカル DB か GCP Cloud SQL かによって、以下のいずれかの方法で SQL を実行します。
 
-#### 方法A: ローカル Docker DB に対して Docker コマンドで実行する場合（推奨）
+#### 方法A: ローカル Docker DB に対して Docker コマンドで実行する場合（ローカル環境で推奨）
 
 プロジェクトルートで、DB コンテナ内の `psql` を Docker 経由で実行します。ローカル PC に PostgreSQL クライアントをインストールする必要はありません。
 
@@ -266,7 +265,7 @@ Docker を使わず、ローカル PC にインストール済みの `psql` か�
 psql "postgresql://postgres:postgres_password@localhost:5432/rag_chatbot" -v ON_ERROR_STOP=1 -c "DROP INDEX IF EXISTS idx_document_chunks_embedding; CREATE INDEX idx_document_chunks_embedding ON document_chunks USING ivfflat (embedding vector_cosine_ops) WITH (lists = 10);"
 ```
 
-#### 方法C: Google CloudコンソールのCloud SQL Studioから実行する場合（推奨）
+#### 方法C: Google CloudコンソールのCloud SQL Studioから実行する場合（GCP環境で推奨）
 
 ローカルPCへ `psql` をインストールせず、Google Cloud上でインデックスを再作成できます。
 
@@ -318,8 +317,9 @@ WHERE tablename = 'document_chunks'
 Cloud SQL Studio を使わず、ローカル端末から Cloud SQL に接続する場合の手順です。
 
 ```powershell
-# 1. 対象環境を選択
-gcloud config configurations activate rag-chatbot-prod
+# 1. 対象環境を選択（Stagingの例。Productionは prod を指定）
+gcloud config configurations activate rag-chatbot-stg
+# gcloud config configurations activate rag-chatbot-prod
 
 # 2. 別ターミナルで Cloud SQL Auth Proxy を起動
 $CONNECTION_NAME = terraform "-chdir=terraform" output -raw db_connection_name
