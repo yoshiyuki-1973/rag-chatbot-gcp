@@ -2,7 +2,7 @@
 
 ベース URL:
 - 開発: `http://localhost:8000`
-- 本番: `https://<app-name>.onrender.com`
+- 本番: `https://<service-name>-<hash>.run.app`（Cloud Run）
 
 ---
 
@@ -189,14 +189,14 @@ Next.js フロントエンドのオリジンのみ許可。
 
 ```python
 origins = [
-    "https://<project-name>.vercel.app",
+    "https://<frontend-service>-<hash>.run.app",  # Cloud Run フロントエンド
     "http://localhost:3000",  # 開発環境
 ]
 ```
 
 ### 4.3 レート制限（将来）
 
-Render Free Tier での過負荷防止のため、slowapi を使い `/chat` は 10 req/min/IP を目安に制限する。
+Cloud Run での過負荷防止のため、slowapi を使い `/chat` は 10 req/min/IP を目安に制限する。
 
 ### 4.4 エラーフォーマット
 

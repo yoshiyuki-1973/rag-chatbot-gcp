@@ -37,11 +37,11 @@ RAG とは Retrieval-Augmented Generation の略で、
 |---|---|
 | フロントエンド | Next.js 14 + TypeScript |
 | バックエンド | FastAPI（Python 3.12） |
-| DB・ベクトル検索 | Supabase（PostgreSQL + pgvector） |
-| Embedding | OpenAI text-embedding-3-small |
-| LLM | Gemini（Google） |
+| DB・ベクトル検索 | Cloud SQL for PostgreSQL（pgvector 拡張） |
+| Embedding | Vertex AI / Gemini API（gemini-embedding-001） |
+| LLM | Vertex AI / Gemini API（Gemini 2.5 Flash） |
 | バッチ処理 | Docker Compose で実行する Ingest Pipeline |
-| ホスティング | フロント：Vercel ／ バック：Render |
+| ホスティング | Cloud Run（フロント＆バック） |
 
 この構成を選んだ理由は 3 つあります。
 
@@ -69,7 +69,7 @@ Gemini から Claude や OpenAI へ差し替え可能な設計にしています
         ↓
 ③ バックエンド（FastAPI）が質問文を受け取る
         ↓
-④ OpenAI Embeddings API で質問文をベクトルに変換
+④ Vertex AI Embeddings で質問文をベクトルに変換
         ↓
 ⑤ pgvector でコサイン類似度検索（上位 5 チャンク取得）
         ↓
@@ -104,7 +104,7 @@ LLM に渡すシステムプロンプトには、
 ### 依存性注入
 
 FastAPI の `Depends` を使い、  
-`RAGService` に `EmbeddingClient`・`SupabaseVectorStore`・`BaseLLMClient` を注入しています。  
+`RAGService` に `EmbeddingClient`・`PostgreSQLVectorStore`・`BaseLLMClient` を注入しています。  
 テスト時にはモックに差し替えられるため、外部 API に依存しない単体テストが可能です。
 
 ### エラーハンドリング
@@ -130,8 +130,8 @@ docker compose run --rm ingest を実行
         ↓
 ① テキスト抽出（Markdown / PyMuPDF）
 ② チャンク分割（500 トークン・50 トークンオーバーラップ）
-③ Embedding 生成（OpenAI API へ 100 件ずつ送信）
-④ Supabase に documents・document_chunks を upsert
+③ Embedding 生成（Vertex AI へ 100 件ずつ送信）
+④ Cloud SQL に documents・document_chunks を upsert
 ```
 
 チャンクに 50 トークンのオーバーラップを持たせているのは、  
@@ -167,7 +167,7 @@ API は 3 本です。
 - **単体テスト**：設定クラス・LLM クライアント生成ファクトリ・RAGService のモックテスト  
 - **統合テスト**：ヘルスチェック API・依存サービス異常系の挙動確認
 
-外部 API（OpenAI・Gemini・Supabase）は `unittest.mock` でモック化し、  
+外部 API（Vertex AI / Gemini・Cloud SQL）は `unittest.mock` でモック化し、  
 ネットワーク接続なしでテストが実行できるようにしています。
 
 ---
